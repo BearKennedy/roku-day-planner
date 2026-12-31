@@ -1,0 +1,15 @@
+{
+  "name": "roku-day-planner",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Google Calendar day planner for Roku TV",
+  "scripts": {
+    "test": "node tests/run.js",
+    "check": "bsc --project bsconfig.json",
+    "build": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build.ps1"
+  },
+  "devDependencies": {
+    "brighterscript": "^0.73.10",
+    "brs-node": "^2.7.3"
+  }
+}

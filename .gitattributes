@@ -1,0 +1,2 @@
+# iCal files use CRLF line endings; keep them exactly as written.
+*.ics -text

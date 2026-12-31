@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Designed at 1920x1080. Margins of about 5% allow for older TVs that crop the edges. -->
+<component name="PlannerScene" extends="Scene">
+    <script type="text/brightscript" uri="pkg:/components/PlannerScene.brs" />
+    <script type="text/brightscript" uri="pkg:/source/DateFormat.brs" />
+    <script type="text/brightscript" uri="pkg:/source/EventLogic.brs" />
+    <children>
+        <!-- "stage" moves a few pixels now and then to reduce burn-in. -->
+        <Group id="stage">
+            <Label id="date" translation="[102,60]" width="1110" height="108" vertAlign="center" color="0xF5F7F9FF" font="font:LargeBoldSystemFont" />
+            <Label id="clock" translation="[1218,60]" width="600" height="108" horizAlign="right" vertAlign="center" color="0xF5F7F9FF" font="font:LargeBoldSystemFont" />
+
+            <!-- Two screens side by side. Sliding this group pans between them. -->
+            <Group id="pages">
+                <Group id="plannerPage">
+                    <Label id="dayTitle" translation="[102,192]" width="1080" color="0xFFC247FF" font="font:MediumBoldSystemFont" />
+                    <Group id="eventRows" translation="[102,267]" />
+                    <Label id="emptyDay" translation="[102,285]" width="1080" text="Nothing scheduled" color="0xBAC5D0FF" font="font:MediumSystemFont" />
+                    <Label id="moreEvents" translation="[102,954]" width="1080" color="0xBAC5D0FF" font="font:SmallSystemFont" />
+
+                    <Label translation="[1260,192]" id="todoTitle" text="To do" width="558" color="0xFFC247FF" font="font:MediumBoldSystemFont" />
+                    <Group id="todoRows" translation="[1260,267]" />
+                    <Label id="emptyTodos" visible="false" translation="[1260,285]" width="558" text="Nothing to do" color="0xBAC5D0FF" font="font:MediumSystemFont" />
+                    <Label id="moreTodos" translation="[1296,939]" width="522" color="0xBAC5D0FF" font="font:SmallSystemFont" />
+                </Group>
+
+                <Group id="newsPage" translation="[1920,0]">
+                    <Label id="newsTitle" translation="[102,192]" width="1716" text="News" color="0xFFC247FF" font="font:MediumBoldSystemFont" />
+                    <Group id="newsRows" translation="[102,285]" />
+                </Group>
+            </Group>
+
+            <Label id="status" translation="[102,990]" width="1716" horizAlign="right" color="0xBAC5D0FF" font="font:SmallSystemFont" />
+        </Group>
+
+        <Animation id="slide" duration="0.8" easeFunction="inOutCubic">
+            <Vector2DFieldInterpolator id="slideMove" key="[0,1]" keyValue="[[0,0],[0,0]]" fieldToInterp="pages.translation" />
+        </Animation>
+        <Timer id="clockTimer" duration="1" repeat="true" />
+        <Timer id="pageTimer" duration="60" />
+        <Timer id="refreshTimer" />
+    </children>
+</component>

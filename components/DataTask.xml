@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Downloads and reads the calendar on a background thread so the screen never freezes. -->
+<component name="DataTask" extends="Task">
+    <interface>
+        <!-- Good calendar data: { events, status, firstDay, lastDay } -->
+        <field id="result" type="assocarray" alwaysNotify="true" />
+        <!-- Good news data: { source, headlines } -->
+        <field id="news" type="assocarray" alwaysNotify="true" />
+        <!-- Set last, when everything has finished: why the calendar download failed,
+             or "" if it worked. Never includes the link. -->
+        <field id="problem" type="string" alwaysNotify="true" />
+        <!-- Show the saved copy while the first download runs. -->
+        <field id="useSaved" type="boolean" value="true" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/components/DataTask.brs" />
+    <script type="text/brightscript" uri="pkg:/source/Config.brs" />
+    <script type="text/brightscript" uri="pkg:/source/DateFormat.brs" />
+    <script type="text/brightscript" uri="pkg:/source/DateMath.brs" />
+    <script type="text/brightscript" uri="pkg:/source/Recurrence.brs" />
+    <script type="text/brightscript" uri="pkg:/source/TimeZones.brs" />
+    <script type="text/brightscript" uri="pkg:/source/IcsParser.brs" />
+    <script type="text/brightscript" uri="pkg:/source/NewsParser.brs" />
+    <script type="text/brightscript" uri="pkg:/source/SampleData.brs" />
+</component>

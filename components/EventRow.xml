@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="EventRow" extends="Group">
+    <interface>
+        <!-- { time, title, detail, highlighted, past } -->
+        <field id="row" type="assocarray" onChange="onRowChanged" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/components/EventRow.brs" />
+    <children>
+        <Rectangle id="background" width="1080" height="102" />
+        <Label id="time" translation="[24,0]" width="246" height="102" vertAlign="center" font="font:MediumBoldSystemFont" />
+        <Label id="title" translation="[285,0]" width="771" font="font:MediumBoldSystemFont" />
+        <Label id="detail" translation="[285,60]" width="771" height="36" vertAlign="center" font="font:SmallSystemFont" />
+    </children>
+</component>

@@ -1,0 +1,7 @@
+# The private iCal link lives here. Never commit it.
+config/config.json
+# The built zip contains config.json, so it is just as private.
+out/
+*.zip
+node_modules/
+.env
