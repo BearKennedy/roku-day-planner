@@ -2,12 +2,11 @@ sub init()
     m.maxEventRows = 6
     m.maxTodoRows = 7
     m.maxNewsRows = 4
-    m.plannerSeconds = 60
-    m.newsSeconds = 30
+    m.pageSeconds = { "plannerPage": 60, "newsPage": 30, "habitPage": 20 }
     m.refreshSeconds = 900
     m.retrySeconds = 60 ' Sooner after a failure, such as Wi-Fi not being up yet.
 
-    for each id in ["stage", "pages", "date", "clock", "dayTitle", "eventRows", "emptyDay", "moreEvents", "todoTitle", "todoRows", "emptyTodos", "newsTitle", "newsRows", "status", "boot", "slide", "slideMove", "shiftMove", "reveal", "dayMove", "dayMoveRows", "dataFade", "clockTimer", "pageTimer", "refreshTimer"]
+    for each id in ["stage", "pages", "plannerPage", "newsPage", "habitPage", "date", "clock", "dayTitle", "eventRows", "emptyDay", "moreEvents", "todoTitle", "todoRows", "emptyTodos", "newsTitle", "newsRows", "status", "boot", "slide", "slideMove", "shiftMove", "reveal", "dayMove", "dayMoveRows", "dataFade", "clockTimer", "pageTimer", "refreshTimer"]
         m[id] = m.top.findNode(id)
     end for
     applyTheme()
@@ -16,7 +15,7 @@ sub init()
     m.news = invalid
     m.newsStart = 0 ' First headline to show next time.
     m.dayOffset = 0 ' 0 = today, 1 = tomorrow, -1 = yesterday
-    m.onNews = false
+    m.page = "plannerPage"
     m.booting = true
     m.sliding = false
     m.redrawAfterSlide = false
@@ -242,44 +241,69 @@ sub finishBoot()
     m.top.removeChild(m.boot)
     m.boot = invalid
     m.reveal.control = "start"
-    startTimer(m.pageTimer, m.plannerSeconds)
+    startTimer(m.pageTimer, m.pageSeconds.plannerPage)
 end sub
 
+' Planner, news, habits, and round again. News is skipped until it has loaded.
 sub onPageTimer()
-    showNews = not m.onNews and m.news <> invalid
-    ' Draw the screen that's about to appear first, then move.
-    if showNews
+    following = "plannerPage"
+    if m.page = "plannerPage" and m.news <> invalid
+        following = "newsPage"
+    else if m.page <> "habitPage" and m.data <> invalid
+        following = "habitPage"
+    end if
+
+    ' Draw the page that's about to appear first, then move.
+    if following = "newsPage"
         renderNews()
+    else if following = "habitPage"
+        m.habitPage.content = { habit: m.data.habit, today: LocalNow() \ 86400 }
+        m.habitPage.arriving = true
     else
         m.dayOffset = 0 ' In case someone browsed to another day and left.
         renderDay()
     end if
     m.shiftStep = (m.shiftStep + 1) mod 4
-    showPage(showNews)
+    showPage(following)
 end sub
 
-sub showPage(news as boolean)
-    seconds = m.plannerSeconds
-    if news then seconds = m.newsSeconds
-    startTimer(m.pageTimer, seconds)
-
-    m.onNews = news
-    target = [0, 0]
-    if news then target = [-1920, 0]
+sub showPage(page as string)
+    startTimer(m.pageTimer, m.pageSeconds[page])
     shift = [[0, 0], [6, 3], [0, 6], [-6, 3]][m.shiftStep]
-    if m.pages.translation[0] = target[0] and m.stage.translation[0] = shift[0] and m.stage.translation[1] = shift[1] then return
+    if page = m.page and m.stage.translation[0] = shift[0] and m.stage.translation[1] = shift[1] then return
 
     m.reveal.control = "finish"
     m.slide.control = "stop"
-    m.slideMove.keyValue = [m.pages.translation, target]
+    onSlideStopped()
+
+    ' The planner comes back in from the left, and the others from the right.
+    side = 0
+    if page <> m.page
+        side = 1920
+        if page = "plannerPage" then side = -1920
+        m[page].translation = [side, 0]
+        m[page].visible = true
+        m.page = page
+    end if
+    m.slideMove.keyValue = [[0, 0], [-side, 0]]
     m.shiftMove.keyValue = [m.stage.translation, shift]
     m.sliding = true
     m.slide.control = "start"
 end sub
 
 sub onSlideState()
-    if m.slide.state <> "stopped" then return
+    if m.slide.state = "stopped" then onSlideStopped()
+end sub
+
+' Puts the page that just arrived at the origin and hides the rest.
+sub onSlideStopped()
+    if not m.sliding then return
     m.sliding = false
+    for each id in m.pageSeconds
+        m[id].visible = (id = m.page)
+    end for
+    m[m.page].translation = [0, 0]
+    m.pages.translation = [0, 0]
     if m.redrawAfterSlide
         m.redrawAfterSlide = false
         renderDay()
@@ -316,7 +340,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
         m.dayMoveRows.keyValue = [[102 + side, 267], [102, 267]]
         m.dayMove.control = "start"
     end if
-    showPage(false) ' These keys also return to the planner and restart its timer.
+    showPage("plannerPage") ' These keys also return to the planner and restart its timer.
     return true
 end function
 

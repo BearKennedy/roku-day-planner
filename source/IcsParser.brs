@@ -7,9 +7,10 @@
 ' Events touching firstDay..lastDay (day numbers), with times in the calendar's
 ' own zone. Returns invalid if the text isn't a complete calendar, so a login
 ' page or a cut-off download can't replace good data.
-function ParseIcs(text as string, firstDay as integer, lastDay as integer) as object
+' Habit events are read from habitsFrom, so they can go back further than the rest.
+function ParseIcs(text as string, firstDay as integer, lastDay as integer, habitsFrom = firstDay as integer) as object
     if Instr(1, text, "BEGIN:VCALENDAR") = 0 or Instr(1, text, "END:VCALENDAR") = 0 then return invalid
-    return BuildEvents(ReadCalendar(UnfoldLines(text)), firstDay, lastDay)
+    return BuildEvents(ReadCalendar(UnfoldLines(text)), firstDay, lastDay, habitsFrom)
 end function
 
 ' ---------- 1. Lines ----------
@@ -188,7 +189,7 @@ end function
 
 ' ---------- 3. Events ----------
 
-function BuildEvents(calendar as object, firstDay as integer, lastDay as integer) as object
+function BuildEvents(calendar as object, firstDay as integer, lastDay as integer, habitsFrom as integer) as object
     calendar.displayZone = calendar.zones[calendar.zoneName]
     context = { calendar: calendar, firstDay: firstDay, lastDay: lastDay, output: [] }
 
@@ -202,6 +203,8 @@ function BuildEvents(calendar as object, firstDay as integer, lastDay as integer
     end for
 
     for each raw in calendar.rawEvents
+        context.firstDay = firstDay
+        if IsHabit(TextOf(raw.summary)) then context.firstDay = habitsFrom
         AddRawEvent(context, raw, replaced)
     end for
     return context.output

@@ -2,7 +2,7 @@
 <!-- Downloads and reads the calendar on a background thread so the screen never freezes. -->
 <component name="DataTask" extends="Task">
     <interface>
-        <!-- Good calendar data: { events, status, firstDay, lastDay } -->
+        <!-- Good calendar data: { events, habit, status, firstDay, lastDay } -->
         <field id="result" type="assocarray" alwaysNotify="true" />
         <!-- Good news data: { source, headlines } -->
         <field id="news" type="assocarray" alwaysNotify="true" />
@@ -19,6 +19,7 @@
     <script type="text/brightscript" uri="pkg:/source/Recurrence.brs" />
     <script type="text/brightscript" uri="pkg:/source/TimeZones.brs" />
     <script type="text/brightscript" uri="pkg:/source/IcsParser.brs" />
+    <script type="text/brightscript" uri="pkg:/source/Habits.brs" />
     <script type="text/brightscript" uri="pkg:/source/NewsParser.brs" />
     <script type="text/brightscript" uri="pkg:/source/SampleData.brs" />
 </component>

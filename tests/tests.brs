@@ -7,6 +7,7 @@ sub main()
     testTimeZones()
     testBadInput()
     testDayLogic()
+    testHabits()
     testConfig()
     testNews()
     print "RESULT passed=" + m.passed.toStr() + " failed=" + m.failed.toStr()
@@ -109,6 +110,37 @@ sub testDayLogic()
     check("hidden rows", HiddenRowsText(1, 2) + "|" + HiddenRowsText(0, 3) + "|" + HiddenRowsText(0, 0), "1 earlier, 2 later|3 later|")
     check("same title, same color", EventColor({ title: " GYM", allDay: false }), EventColor({ title: "gym", allDay: false }))
     check("all-day events are silver", EventColor({ title: "gym", allDay: true }), Theme().muted)
+end sub
+
+sub testHabits()
+    m.group = "habits"
+    today = dayNum("2026-03-10")
+    events = [
+        { title: "Habit: Run", location: "", allDay: true, startSec: (today - 3) * 86400, endSec: (today - 1) * 86400 },
+        { title: "habit:gym", location: "", allDay: false, startSec: (today - 1) * 86400 + 82800, endSec: today * 86400 + 3600 },
+        { title: "habit: later", location: "", allDay: true, startSec: (today + 1) * 86400, endSec: (today + 2) * 86400 },
+        { title: "Dentist", location: "", allDay: true, startSec: today * 86400, endSec: (today + 1) * 86400 }
+    ]
+    split = SplitHabits(events, today)
+    lit = LitDays(split.habit.days, today)
+    check("habits leave the schedule", split.events.count(), 1)
+    check("newest habit up to today gives the name", split.habit.name, "gym")
+    check("multi-day lights each day, past midnight lights only the first, future stays dark", lit.count(), 3)
+    check("today not done yet keeps the streak", HabitStreak(lit, today), 3)
+    check("a missed day ends the streak", HabitStreak(lit, today + 1), 0)
+    check("done today counts", HabitStreak([today - 3, today - 1, today], today), 2)
+    check("summary", HabitSummary(lit, today), "3 days this year  |  3 in a row")
+    check("one day", HabitSummary([today - 9], today), "1 day this year")
+    check("last year isn't counted", LitDays(split.habit.days, dayNum("2027-01-01")).count(), 0)
+
+    br = Chr(10)
+    text = "BEGIN:VCALENDAR" + br
+    for each title in ["habit: run", "Old lunch"]
+        text = text + "BEGIN:VEVENT" + br + "UID:" + title + br + "DTSTART;VALUE=DATE:20260102" + br + "SUMMARY:" + title + br + "END:VEVENT" + br
+    end for
+    events = ParseIcs(text + "END:VCALENDAR", today - 30, today + 90, dayNum("2026-01-01"))
+    check("only habits are read from January 1", events.count(), 1)
+    check("and it is the habit", events[0].title, "habit: run")
 end sub
 
 sub testConfig()

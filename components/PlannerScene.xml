@@ -11,7 +11,7 @@
             <Label id="date" translation="[102,60]" width="1110" height="108" vertAlign="center" font="font:LargeBoldSystemFont" />
             <Label id="clock" translation="[1218,60]" width="600" height="108" horizAlign="right" vertAlign="center" font="font:LargeBoldSystemFont" />
 
-            <!-- Two screens side by side. Sliding this group pans between them. -->
+            <!-- One page shows at a time. The next is placed beside it, then this group slides. -->
             <Group id="pages">
                 <Group id="plannerPage">
                     <Label id="dayTitle" translation="[102,192]" width="1080" text="Today" font="font:MediumBoldSystemFont" />
@@ -24,10 +24,12 @@
                     <Label id="emptyTodos" visible="false" translation="[1260,285]" width="558" text="Nothing to do" font="font:MediumSystemFont" />
                 </Group>
 
-                <Group id="newsPage" translation="[1920,0]">
+                <Group id="newsPage" visible="false">
                     <Label id="newsTitle" translation="[102,192]" width="1716" text="News" font="font:MediumBoldSystemFont" />
                     <Group id="newsRows" translation="[102,267]" />
                 </Group>
+
+                <HabitPage id="habitPage" visible="false" />
             </Group>
 
             <Label id="status" translation="[918,966]" width="900" horizAlign="right" font="font:SmallSystemFont" />

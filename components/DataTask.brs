@@ -9,6 +9,7 @@ sub loadData()
     link = CalendarLink(configText)
     if link = ""
         sample = GetSampleData(StartOfDay(LocalNow()))
+        sample.append(SplitHabits(sample.events, LocalNow() \ 86400))
         m.top.result = sample
         m.top.news = sample.news
         m.top.problem = ""
@@ -48,13 +49,17 @@ function publish(text as string, updatedUtc as integer) as boolean
     today = LocalNow() \ 86400
     firstDay = today - 30
     lastDay = today + 90
-    events = ParseIcs(text, firstDay, lastDay)
+    ' The habit grid shows the whole year, so those events go back to January 1.
+    habitsFrom = DayNumber(DateParts(today).year, 1, 1)
+    if habitsFrom > firstDay then habitsFrom = firstDay
+    events = ParseIcs(text, firstDay, lastDay, habitsFrom)
     if events = invalid then return false
 
     updated = UtcToWall(invalid, updatedUtc)
     status = "Last updated " + FormatTime(updated)
     if updated \ 86400 <> today then status = status + ", " + FormatDate(updated)
-    m.top.result = { events: events, status: status, firstDay: firstDay, lastDay: lastDay }
+    split = SplitHabits(events, today)
+    m.top.result = { events: split.events, habit: split.habit, status: status, firstDay: firstDay, lastDay: lastDay }
     return true
 end function
 

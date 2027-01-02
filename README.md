@@ -4,7 +4,8 @@ A native Roku app that shows your Google Calendar on the TV, in text you can rea
 
 - Shows the day's events in time order, with the current or next one highlighted
 - Shows events titled `todo: ...` in a separate to-do list
-- Slides to a screen of news headlines and back
+- Slides to a screen of news headlines, then a habit tracker with a light for every day of the year
+- Lights up a day for each event titled `habit: ...`
 - Gives each event its own color, the same one every time, and opens with a short animation
 - Refreshes every 15 minutes, and keeps the last good data on screen if a download fails
 - Handles repeating events, edited occurrences, all-day and multi-day events, time zones and daylight saving
@@ -84,6 +85,8 @@ These buttons work in the app build:
 
 To add a to-do, create a calendar event named `todo: Buy milk`. It shows on its own date and doesn't carry over; delete the event when you're done.
 
+To light up a day on the habit tracker, create an event named `habit: workout` on that day. It lights up at the next refresh. All `habit:` events share one grid, so keep to one habit, and don't make the event repeat, or days will light up without you.
+
 ## Problems
 
 | What you see | What to try |
@@ -122,6 +125,8 @@ Google Calendar --HTTPS--> DataTask (background thread) --> PlannerScene (screen
 | [`source/Recurrence.brs`](source/Recurrence.brs) | Works out which days a repeating event lands on |
 | [`source/TimeZones.brs`](source/TimeZones.brs) | Converts times using the calendar's own daylight saving rules |
 | [`source/NewsParser.brs`](source/NewsParser.brs) | Reads headlines from an RSS feed |
+| [`components/HabitPage.brs`](components/HabitPage.brs) | Draws the year of lights |
+| [`source/Habits.brs`](source/Habits.brs) | Finds habit days and counts streaks |
 | [`source/EventLogic.brs`](source/EventLogic.brs) | Picks a day's events, to-dos and highlight |
 
 ### Known limits

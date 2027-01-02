@@ -1,6 +1,6 @@
 ' Stand-in data when there is no calendar link in the build.
 function GetSampleData(today as integer) as object
-    return {
+    sample = {
         events: [
             SampleAllDay("Mom's birthday", today, 1),
             SampleAllDay("Cousins in town", today + 86400, 3),
@@ -30,6 +30,12 @@ function GetSampleData(today as integer) as object
         firstDay: today \ 86400 - 30,
         lastDay: today \ 86400 + 90
     }
+    ' A believable year: most days done, a few missed.
+    todayNumber = today \ 86400
+    for d = DayNumber(DateParts(todayNumber).year, 1, 1) to todayNumber
+        if d mod 7 <> 3 and d mod 11 <> 5 then sample.events.push(SampleAllDay("habit: Workout", d * 86400, 1))
+    end for
+    return sample
 end function
 
 function SampleEvent(title as string, location as string, day as integer, startHour as float, endHour as float) as object

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- A light for every day of the year: one row per month, one column per day. -->
+<component name="HabitPage" extends="Group">
+    <interface>
+        <!-- { habit: { name, days }, today } with today as a day number -->
+        <field id="content" type="assocarray" onChange="onContentChanged" />
+        <!-- Set as the page slides in: today's light, if earned, switches on. -->
+        <field id="arriving" type="boolean" alwaysNotify="true" onChange="onArriving" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/components/HabitPage.brs" />
+    <script type="text/brightscript" uri="pkg:/source/DateMath.brs" />
+    <script type="text/brightscript" uri="pkg:/source/Habits.brs" />
+    <script type="text/brightscript" uri="pkg:/source/Theme.brs" />
+    <children>
+        <Label id="title" translation="[102,192]" width="700" font="font:MediumBoldSystemFont" />
+        <Label id="summary" translation="[818,192]" width="1000" height="58" horizAlign="right" vertAlign="center" font="font:SmallSystemFont" />
+        <Group id="months" translation="[102,267]" />
+        <Group id="lights" translation="[212,267]" />
+        <Animation id="glow" duration="0.6" delay="0.8" easeFunction="outCubic">
+            <FloatFieldInterpolator key="[0,1]" keyValue="[0,1]" fieldToInterp="todayLight.opacity" />
+        </Animation>
+    </children>
+</component>
