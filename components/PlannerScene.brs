@@ -7,47 +7,66 @@ sub init()
     m.refreshSeconds = 900
     m.retrySeconds = 60 ' Sooner after a failure, such as Wi-Fi not being up yet.
 
-    m.top.backgroundUri = ""
-    m.top.backgroundColor = "0x0B0F14FF"
-
-    for each id in ["stage", "pages", "date", "clock", "dayTitle", "eventRows", "emptyDay", "moreEvents", "todoRows", "emptyTodos", "moreTodos", "newsTitle", "newsRows", "status", "slide", "slideMove", "clockTimer", "pageTimer", "refreshTimer"]
+    for each id in ["stage", "pages", "date", "clock", "dayTitle", "eventRows", "emptyDay", "moreEvents", "todoTitle", "todoRows", "emptyTodos", "newsTitle", "newsRows", "status", "boot", "slide", "slideMove", "shiftMove", "reveal", "dayMove", "dayMoveRows", "dataFade", "clockTimer", "pageTimer", "refreshTimer"]
         m[id] = m.top.findNode(id)
     end for
-    sizes = { date: 66, clock: 84, dayTitle: 48, todoTitle: 48, newsTitle: 48, emptyDay: 45, moreEvents: 33, emptyTodos: 42, moreTodos: 33, status: 30 }
-    for each id in sizes
-        m.top.findNode(id).font.size = sizes[id]
-    end for
+    applyTheme()
 
     m.data = invalid
     m.news = invalid
     m.newsStart = 0 ' First headline to show next time.
-    m.emptyDay.text = "Loading your calendar..."
     m.dayOffset = 0 ' 0 = today, 1 = tomorrow, -1 = yesterday
     m.onNews = false
+    m.booting = true
+    m.sliding = false
+    m.redrawAfterSlide = false
     m.shiftStep = 0
     m.lastMinute = -1
 
     m.clockTimer.observeField("fire", "onClockTick")
     m.pageTimer.observeField("fire", "onPageTimer")
+    m.refreshTimer.observeField("fire", "onRefresh")
+    m.boot.observeField("handover", "finishBoot")
+    m.slide.observeField("state", "onSlideState")
     m.clockTimer.control = "start"
     onClockTick()
 
+    ' Loading starts behind the boot animation, so it costs no extra waiting.
     m.dataTask = CreateObject("roSGNode", "DataTask")
     m.dataTask.observeField("result", "onDataLoaded")
     m.dataTask.observeField("news", "onNewsLoaded")
     m.dataTask.observeField("problem", "onLoadFinished")
-    m.refreshTimer.observeField("fire", "onRefresh")
     m.dataTask.control = "RUN"
-
-    startTimer(m.pageTimer, m.plannerSeconds)
     m.top.setFocus(true)
 end sub
 
+sub applyTheme()
+    m.colors = Theme()
+    m.top.backgroundUri = ""
+    m.top.backgroundColor = m.colors.background
+    styles = {
+        date: [66, m.colors.text], clock: [84, m.colors.text],
+        dayTitle: [48, m.colors.events[1]], todoTitle: [48, m.colors.events[2]], newsTitle: [48, m.colors.events[3]],
+        emptyDay: [45, m.colors.muted], emptyTodos: [42, m.colors.muted],
+        moreEvents: [33, m.colors.muted], status: [30, m.colors.muted]
+    }
+    for each id in styles
+        m[id].font.size = styles[id][0]
+        m[id].color = styles[id][1]
+    end for
+end sub
+
+' ---------- Loading ----------
+
 sub onDataLoaded()
+    isFirst = m.data = invalid
     m.data = m.dataTask.result
     m.status.text = m.data.status
     m.emptyDay.text = "Nothing scheduled"
+    m.emptyDay.color = m.colors.muted
+    m.todoTitle.visible = true
     renderDay()
+    if isFirst and not m.booting then m.dataFade.control = "start"
 end sub
 
 ' Drawn when the news screen next slides in, never while it's being read.
@@ -62,9 +81,10 @@ sub onLoadFinished()
     if problem <> ""
         seconds = m.retrySeconds
         if m.data = invalid
-            m.emptyDay.text = problem
+            m.emptyDay.text = "! Can't load your calendar" + Chr(10) + problem + ". Trying again in a minute."
+            m.emptyDay.color = m.colors.problem
         else
-            m.status.text = problem + "  |  " + m.data.status
+            m.status.text = "! " + problem + "  |  " + m.data.status
         end if
     end if
     startTimer(m.refreshTimer, seconds)
@@ -91,6 +111,11 @@ end sub
 ' Draws the schedule and to-dos for whichever day is being viewed.
 sub renderDay()
     if m.data = invalid then return
+    if m.sliding
+        ' Rebuilding rows mid-slide would make a slow Roku stutter.
+        m.redrawAfterSlide = true
+        return
+    end if
     now = LocalNow()
     dayStart = StartOfDay(now) + m.dayOffset * 86400
     day = SplitTodos(EventsForDay(m.data.events, dayStart))
@@ -110,22 +135,23 @@ sub renderEvents(events as object, dayStart as integer, now as integer)
     if last > events.count() - 1 then last = events.count() - 1
 
     clearRows(m.eventRows)
+    y = 0
     for i = first to last
         event = events[i]
         row = m.eventRows.createChild("EventRow")
-        row.translation = [0, (i - first) * 112]
+        row.translation = [0, y]
         row.row = {
             time: eventTime(event, dayStart),
             title: event.title,
             detail: eventDetail(event, dayStart),
+            state: EventState(event, now, i = highlight),
             highlighted: (i = highlight),
-            past: (event.endSec <= now)
+            color: EventColor(event)
         }
+        y = y + 112
+        if i = highlight then y = y + 30 ' The highlighted row is taller.
     end for
-
-    hidden = events.count() - (last - first + 1)
-    m.moreEvents.text = ""
-    if hidden > 0 then m.moreEvents.text = "+ " + hidden.toStr() + " more"
+    m.moreEvents.text = HiddenRowsText(first, events.count() - 1 - last)
 end sub
 
 function eventTime(event as object, dayStart as integer) as string
@@ -145,16 +171,19 @@ end function
 
 sub renderTodos(todos as object)
     m.emptyTodos.visible = (todos.count() = 0)
-    m.moreTodos.text = ""
-    if todos.count() > m.maxTodoRows then m.moreTodos.text = "+ " + (todos.count() - m.maxTodoRows).toStr() + " more"
-
     clearRows(m.todoRows)
-    for i = 0 to todos.count() - 1
-        if i >= m.maxTodoRows then exit for
-        bullet = m.todoRows.createChild("Rectangle")
-        bullet.update({ width: 12, height: 12, color: "0xFFC247FF", translation: [0, i * 96 + 15] })
+
+    ' If they don't all fit, the last line says how many are left.
+    shown = todos.count()
+    if shown > m.maxTodoRows then shown = m.maxTodoRows - 1
+    for i = 0 to shown - 1
+        addPicture(m.todoRows, "check.png", [0, i * 96 + 16], 20, 20, m.colors.events[2])
         addText(m.todoRows, todos[i], [36, i * 96], 522, 42)
     end for
+    if shown < todos.count()
+        more = addText(m.todoRows, "+ " + (todos.count() - shown).toStr() + " more", [36, shown * 96], 522, 42)
+        more.color = m.colors.muted
+    end if
 end sub
 
 ' Shows the next few headlines, so each visit to the news screen has new ones.
@@ -166,21 +195,38 @@ sub renderNews()
     last = m.newsStart + m.maxNewsRows - 1
     if last > headlines.count() - 1 then last = headlines.count() - 1
     for i = m.newsStart to last
-        addText(m.newsRows, headlines[i], [0, (i - m.newsStart) * 168], 1716, 54)
+        slot = i - m.newsStart
+        y = slot * 168
+        addPicture(m.newsRows, "tile.9.png", [0, y], 1716, 156, m.colors.tile)
+        addPicture(m.newsRows, "bar.9.png", [14, y + 20], 8, 116, m.colors.events[slot])
+        headline = addText(m.newsRows, headlines[i], [36, y], 1644, 54)
+        headline.height = 156
+        headline.vertAlign = "center"
     end for
     m.newsStart = last + 1
 end sub
 
-sub addText(parent as object, text as string, position as object, width as integer, size as integer)
+function addText(parent as object, text as string, position as object, width as integer, size as integer) as object
     label = parent.createChild("Label")
     label.font = "font:MediumBoldSystemFont"
     label.font.size = size
-    label.color = "0xF5F7F9FF"
+    label.color = m.colors.text
     label.width = width
     label.wrap = true
     label.maxLines = 2
     label.translation = position
     label.text = text
+    return label
+end function
+
+' The pictures are plain white, so blendColor sets their real color.
+sub addPicture(parent as object, file as string, position as object, width as integer, height as integer, color as string)
+    picture = parent.createChild("Poster")
+    picture.uri = "pkg:/images/" + file
+    picture.width = width
+    picture.height = height
+    picture.blendColor = color
+    picture.translation = position
 end sub
 
 sub clearRows(group as object)
@@ -189,17 +235,27 @@ end sub
 
 ' ---------- Moving between screens ----------
 
+' The boot animation is done, or a key was pressed to skip it.
+sub finishBoot()
+    if not m.booting then return
+    m.booting = false
+    m.top.removeChild(m.boot)
+    m.boot = invalid
+    m.reveal.control = "start"
+    startTimer(m.pageTimer, m.plannerSeconds)
+end sub
+
 sub onPageTimer()
-    if m.onNews
-        showPage(false)
+    showNews = not m.onNews and m.news <> invalid
+    ' Draw the screen that's about to appear first, then move.
+    if showNews
+        renderNews()
     else
-        ' Go back to today, in case someone browsed to another day and left.
-        m.dayOffset = 0
-        if m.news <> invalid then renderNews()
-        showPage(m.news <> invalid)
+        m.dayOffset = 0 ' In case someone browsed to another day and left.
         renderDay()
     end if
-    shiftStage()
+    m.shiftStep = (m.shiftStep + 1) mod 4
+    showPage(showNews)
 end sub
 
 sub showPage(news as boolean)
@@ -207,13 +263,27 @@ sub showPage(news as boolean)
     if news then seconds = m.newsSeconds
     startTimer(m.pageTimer, seconds)
 
-    if news = m.onNews then return
     m.onNews = news
-    target = 0
-    if news then target = -1920
+    target = [0, 0]
+    if news then target = [-1920, 0]
+    shift = [[0, 0], [6, 3], [0, 6], [-6, 3]][m.shiftStep]
+    if m.pages.translation[0] = target[0] and m.stage.translation[0] = shift[0] and m.stage.translation[1] = shift[1] then return
+
+    m.reveal.control = "finish"
     m.slide.control = "stop"
-    m.slideMove.keyValue = [m.pages.translation, [target, 0]]
+    m.slideMove.keyValue = [m.pages.translation, target]
+    m.shiftMove.keyValue = [m.stage.translation, shift]
+    m.sliding = true
     m.slide.control = "start"
+end sub
+
+sub onSlideState()
+    if m.slide.state <> "stopped" then return
+    m.sliding = false
+    if m.redrawAfterSlide
+        m.redrawAfterSlide = false
+        renderDay()
+    end if
 end sub
 
 sub startTimer(timer as object, seconds as integer)
@@ -222,25 +292,31 @@ sub startTimer(timer as object, seconds as integer)
     timer.control = "start"
 end sub
 
-sub shiftStage()
-    offsets = [[0, 0], [6, 3], [0, 6], [-6, 3]]
-    m.shiftStep = (m.shiftStep + 1) mod offsets.count()
-    m.stage.translation = offsets[m.shiftStep]
-end sub
-
 function onKeyEvent(key as string, press as boolean) as boolean
     if not press then return false
+    if key <> "left" and key <> "right" and key <> "OK" then return false
+    if m.booting
+        finishBoot()
+        return true
+    end if
+
+    before = m.dayOffset
     if key = "left"
         moveDay(-1)
     else if key = "right"
         moveDay(1)
-    else if key = "OK"
-        m.dayOffset = 0
     else
-        return false
+        m.dayOffset = 0
     end if
-    showPage(false) ' Any of these keys also returns to the planner and restarts its timer.
     renderDay()
+    if m.dayOffset <> before
+        ' The new day comes in from the side it's on.
+        side = 80
+        if m.dayOffset < before then side = -80
+        m.dayMoveRows.keyValue = [[102 + side, 267], [102, 267]]
+        m.dayMove.control = "start"
+    end if
+    showPage(false) ' These keys also return to the planner and restart its timer.
     return true
 end function
 

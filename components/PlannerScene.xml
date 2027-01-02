@@ -4,37 +4,49 @@
     <script type="text/brightscript" uri="pkg:/components/PlannerScene.brs" />
     <script type="text/brightscript" uri="pkg:/source/DateFormat.brs" />
     <script type="text/brightscript" uri="pkg:/source/EventLogic.brs" />
+    <script type="text/brightscript" uri="pkg:/source/Theme.brs" />
     <children>
-        <!-- "stage" moves a few pixels now and then to reduce burn-in. -->
-        <Group id="stage">
-            <Label id="date" translation="[102,60]" width="1110" height="108" vertAlign="center" color="0xF5F7F9FF" font="font:LargeBoldSystemFont" />
-            <Label id="clock" translation="[1218,60]" width="600" height="108" horizAlign="right" vertAlign="center" color="0xF5F7F9FF" font="font:LargeBoldSystemFont" />
+        <!-- "stage" moves a few pixels at each screen change to reduce burn-in. -->
+        <Group id="stage" opacity="0">
+            <Label id="date" translation="[102,60]" width="1110" height="108" vertAlign="center" font="font:LargeBoldSystemFont" />
+            <Label id="clock" translation="[1218,60]" width="600" height="108" horizAlign="right" vertAlign="center" font="font:LargeBoldSystemFont" />
 
             <!-- Two screens side by side. Sliding this group pans between them. -->
             <Group id="pages">
                 <Group id="plannerPage">
-                    <Label id="dayTitle" translation="[102,192]" width="1080" color="0xFFC247FF" font="font:MediumBoldSystemFont" />
+                    <Label id="dayTitle" translation="[102,192]" width="1080" text="Today" font="font:MediumBoldSystemFont" />
                     <Group id="eventRows" translation="[102,267]" />
-                    <Label id="emptyDay" translation="[102,285]" width="1080" text="Nothing scheduled" color="0xBAC5D0FF" font="font:MediumSystemFont" />
-                    <Label id="moreEvents" translation="[102,954]" width="1080" color="0xBAC5D0FF" font="font:SmallSystemFont" />
+                    <Label id="emptyDay" translation="[102,285]" width="1080" wrap="true" lineSpacing="12" text="Loading your calendar..." font="font:MediumSystemFont" />
+                    <Label id="moreEvents" translation="[102,966]" width="800" font="font:SmallSystemFont" />
 
-                    <Label translation="[1260,192]" id="todoTitle" text="To do" width="558" color="0xFFC247FF" font="font:MediumBoldSystemFont" />
+                    <Label id="todoTitle" translation="[1260,192]" text="To do" width="558" visible="false" font="font:MediumBoldSystemFont" />
                     <Group id="todoRows" translation="[1260,267]" />
-                    <Label id="emptyTodos" visible="false" translation="[1260,285]" width="558" text="Nothing to do" color="0xBAC5D0FF" font="font:MediumSystemFont" />
-                    <Label id="moreTodos" translation="[1296,939]" width="522" color="0xBAC5D0FF" font="font:SmallSystemFont" />
+                    <Label id="emptyTodos" visible="false" translation="[1260,285]" width="558" text="Nothing to do" font="font:MediumSystemFont" />
                 </Group>
 
                 <Group id="newsPage" translation="[1920,0]">
-                    <Label id="newsTitle" translation="[102,192]" width="1716" text="News" color="0xFFC247FF" font="font:MediumBoldSystemFont" />
-                    <Group id="newsRows" translation="[102,285]" />
+                    <Label id="newsTitle" translation="[102,192]" width="1716" text="News" font="font:MediumBoldSystemFont" />
+                    <Group id="newsRows" translation="[102,267]" />
                 </Group>
             </Group>
 
-            <Label id="status" translation="[102,990]" width="1716" horizAlign="right" color="0xBAC5D0FF" font="font:SmallSystemFont" />
+            <Label id="status" translation="[918,966]" width="900" horizAlign="right" font="font:SmallSystemFont" />
         </Group>
+        <BootScreen id="boot" />
 
-        <Animation id="slide" duration="0.8" easeFunction="inOutCubic">
+        <Animation id="slide" duration="0.7" easeFunction="inOutCubic">
             <Vector2DFieldInterpolator id="slideMove" key="[0,1]" keyValue="[[0,0],[0,0]]" fieldToInterp="pages.translation" />
+            <Vector2DFieldInterpolator id="shiftMove" key="[0,1]" keyValue="[[0,0],[0,0]]" fieldToInterp="stage.translation" />
+        </Animation>
+        <Animation id="reveal" duration="0.5" easeFunction="outCubic">
+            <FloatFieldInterpolator key="[0,1]" keyValue="[0,1]" fieldToInterp="stage.opacity" />
+            <Vector2DFieldInterpolator key="[0,1]" keyValue="[[160,0],[0,0]]" fieldToInterp="pages.translation" />
+        </Animation>
+        <Animation id="dayMove" duration="0.25" easeFunction="outCubic">
+            <Vector2DFieldInterpolator id="dayMoveRows" key="[0,1]" keyValue="[[102,267],[102,267]]" fieldToInterp="eventRows.translation" />
+        </Animation>
+        <Animation id="dataFade" duration="0.3" easeFunction="outCubic">
+            <FloatFieldInterpolator key="[0,1]" keyValue="[0,1]" fieldToInterp="plannerPage.opacity" />
         </Animation>
         <Timer id="clockTimer" duration="1" repeat="true" />
         <Timer id="pageTimer" duration="60" />

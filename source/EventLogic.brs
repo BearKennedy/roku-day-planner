@@ -65,6 +65,23 @@ function PickHighlightIndex(events as object, nowSec as integer) as integer
     return current
 end function
 
+' "now", "next", "past" or "". More than one event can be on now.
+function EventState(event as object, nowSec as integer, highlighted as boolean) as string
+    if event.endSec <= nowSec and event.startSec < nowSec then return "past"
+    if event.allDay then return ""
+    if event.startSec <= nowSec then return "now"
+    if highlighted then return "next"
+    return ""
+end function
+
+' "1 earlier, 2 later" for the events that don't fit on screen.
+function HiddenRowsText(earlier as integer, later as integer) as string
+    parts = []
+    if earlier > 0 then parts.push(earlier.toStr() + " earlier")
+    if later > 0 then parts.push(later.toStr() + " later")
+    return parts.join(", ")
+end function
+
 ' First row to draw when a day has more events than fit on screen.
 function FirstVisibleRow(total as integer, highlight as integer, maxRows as integer) as integer
     first = highlight - 1

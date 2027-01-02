@@ -1,14 +1,17 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <component name="EventRow" extends="Group">
     <interface>
-        <!-- { time, title, detail, highlighted, past } -->
+        <!-- { time, title, detail, state, highlighted, color }. state is "now", "next", "past" or "". -->
         <field id="row" type="assocarray" onChange="onRowChanged" />
     </interface>
     <script type="text/brightscript" uri="pkg:/components/EventRow.brs" />
+    <script type="text/brightscript" uri="pkg:/source/Theme.brs" />
     <children>
-        <Rectangle id="background" width="1080" height="102" />
-        <Label id="time" translation="[24,0]" width="246" height="102" vertAlign="center" font="font:MediumBoldSystemFont" />
-        <Label id="title" translation="[285,0]" width="771" font="font:MediumBoldSystemFont" />
-        <Label id="detail" translation="[285,60]" width="771" height="36" vertAlign="center" font="font:SmallSystemFont" />
+        <Poster id="tile" uri="pkg:/images/tile.9.png" width="1080" height="102" />
+        <Poster id="bar" uri="pkg:/images/bar.9.png" translation="[14,16]" width="8" height="70" />
+        <Label id="tag" translation="[36,60]" width="240" height="34" vertAlign="center" font="font:SmallBoldSystemFont" />
+        <Label id="time" translation="[36,0]" width="240" height="102" vertAlign="center" font="font:MediumBoldSystemFont" />
+        <Label id="title" translation="[285,6]" width="771" height="54" vertAlign="center" font="font:MediumBoldSystemFont" />
+        <Label id="detail" translation="[285,58]" width="771" height="38" vertAlign="center" font="font:SmallSystemFont" />
     </children>
 </component>

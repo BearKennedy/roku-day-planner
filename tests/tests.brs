@@ -102,6 +102,13 @@ sub testDayLogic()
     check("day is over", highlighted(sample.events, today, 22.5), "none")
     nested = [{ allDay: false, startSec: 0, endSec: 100 }, { allDay: false, startSec: 20, endSec: 40 }]
     check("back to the longer event", PickHighlightIndex(nested, 50), 0)
+    check("both overlapping events are on now", EventState(nested[0], 30, false) + EventState(nested[1], 30, true), "nownow")
+    check("next event", EventState(nested[1], 10, true), "next")
+    check("finished event", EventState(nested[1], 40, false), "past")
+    check("all-day event has no tag", EventState({ allDay: true, startSec: 0, endSec: 86400 }, 50, false), "")
+    check("hidden rows", HiddenRowsText(1, 2) + "|" + HiddenRowsText(0, 3) + "|" + HiddenRowsText(0, 0), "1 earlier, 2 later|3 later|")
+    check("same title, same color", EventColor({ title: " GYM", allDay: false }), EventColor({ title: "gym", allDay: false }))
+    check("all-day events are silver", EventColor({ title: "gym", allDay: true }), Theme().muted)
 end sub
 
 sub testConfig()

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- The opening animation: five color bars fly in and the name rises above them. -->
+<component name="BootScreen" extends="Group">
+    <interface>
+        <!-- Turns true when the planner should start to appear. -->
+        <field id="handover" type="boolean" value="false" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/components/BootScreen.brs" />
+    <script type="text/brightscript" uri="pkg:/source/Theme.brs" />
+    <children>
+        <Group id="art">
+            <Label id="name" translation="[0,464]" width="1920" height="130" horizAlign="center" vertAlign="center" text="Day Planner" opacity="0" font="font:LargeBoldSystemFont" />
+        </Group>
+        <ParallelAnimation id="intro" />
+        <Timer id="handoverTimer" duration="1.6" />
+    </children>
+</component>

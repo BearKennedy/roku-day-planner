@@ -5,6 +5,7 @@ A native Roku app that shows your Google Calendar on the TV, in text you can rea
 - Shows the day's events in time order, with the current or next one highlighted
 - Shows events titled `todo: ...` in a separate to-do list
 - Slides to a screen of news headlines and back
+- Gives each event its own color, the same one every time, and opens with a short animation
 - Refreshes every 15 minutes, and keeps the last good data on screen if a download fails
 - Handles repeating events, edited occurrences, all-day and multi-day events, time zones and daylight saving
 - Builds as an app or as a screensaver that starts by itself
@@ -115,6 +116,8 @@ Google Calendar --HTTPS--> DataTask (background thread) --> PlannerScene (screen
 | --- | --- |
 | [`components/DataTask.brs`](components/DataTask.brs) | Downloads, parses and saves the calendar |
 | [`components/PlannerScene.brs`](components/PlannerScene.brs) | Draws the screen and handles the remote |
+| [`components/BootScreen.brs`](components/BootScreen.brs) | Plays the opening animation |
+| [`source/Theme.brs`](source/Theme.brs) | Holds every color, and picks each event's |
 | [`source/IcsParser.brs`](source/IcsParser.brs) | Turns iCal text into a list of events |
 | [`source/Recurrence.brs`](source/Recurrence.brs) | Works out which days a repeating event lands on |
 | [`source/TimeZones.brs`](source/TimeZones.brs) | Converts times using the calendar's own daylight saving rules |
